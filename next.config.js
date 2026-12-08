@@ -11,8 +11,13 @@ const nextConfig = {
     unoptimized: true,
   },
   
-  // Trailing slash para compatibilidad
+  // Trailing slash para compatibilidad de rutas de la app.
+  // skipTrailingSlashRedirect: el redirect automático rompe el helper de
+  // Firebase Auth (/__/auth/handler): con slash final, los scripts relativos
+  // (handler.js, experiments.js, iframe.js) resuelven a 404 y el popup de
+  // Google se queda pegado. El middleware aplica trailing slash excepto en /__/auth.
   trailingSlash: true,
+  skipTrailingSlashRedirect: true,
 
   allowedDevOrigins: [
     'http://localhost:3003',
@@ -26,8 +31,20 @@ const nextConfig = {
     // Proxy del helper de Firebase Auth en el mismo origen.
     // Necesario para signInWithRedirect en Safari/iOS y Chrome modernos
     // (bloquean storage de terceros hacia *.firebaseapp.com).
+    //
+    // Las reglas /__/auth/handler|iframe/:asset+ cubren el caso en que la URL
+    // del helper quedó con trailing slash y el navegador pide
+    // /__/auth/handler/handler.js en vez de /__/auth/handler.js.
     return {
       beforeFiles: [
+        {
+          source: '/__/auth/handler/:asset+',
+          destination: 'https://micerebroapp.firebaseapp.com/__/auth/:asset*',
+        },
+        {
+          source: '/__/auth/iframe/:asset+',
+          destination: 'https://micerebroapp.firebaseapp.com/__/auth/:asset*',
+        },
         {
           source: '/__/auth/:path*',
           destination: 'https://micerebroapp.firebaseapp.com/__/auth/:path*',
